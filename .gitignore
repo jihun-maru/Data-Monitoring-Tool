@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Data files (runtime generated)
+data/
+
+# IDE
+.idea/
+
+# Memory
+.claude/memory/
