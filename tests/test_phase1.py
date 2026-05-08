@@ -4,6 +4,7 @@ Phase 1 검증 스크립트 — 패키지 뼈대 구조 확인
 """
 import os
 import sys
+sys.stdout.reconfigure(encoding='utf-8')
 
 # 프로젝트 루트를 sys.path에 추가 (tests/ 하위에서 실행해도 패키지를 찾을 수 있도록)
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

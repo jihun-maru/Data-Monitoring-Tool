@@ -6,6 +6,7 @@ import ast
 import os
 import shutil
 import sys
+sys.stdout.reconfigure(encoding='utf-8')
 import tempfile
 
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

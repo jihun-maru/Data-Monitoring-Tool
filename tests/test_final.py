@@ -8,6 +8,8 @@ import subprocess
 import sys
 import tempfile
 
+sys.stdout.reconfigure(encoding='utf-8')
+
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _PROJECT_ROOT not in sys.path:
     sys.path.insert(0, _PROJECT_ROOT)
@@ -46,7 +48,7 @@ def run_phase_scripts():
 
     for script_path, label in scripts:
         if not os.path.isfile(script_path):
-            check(False, f"{label} — 스크립트 없음: {script_path}")
+            check(False, f"{label} (스크립트 없음: {script_path})")
             continue
         result = subprocess.run(
             [sys.executable, "-X", "utf8", script_path],
@@ -217,7 +219,7 @@ def test_final_structure():
 # ──────────────────────────────────────────────────────────────
 if __name__ == "__main__":
     print("=" * 50)
-    print("최종 통합 검증 — 전체 Phase E2E")
+    print("최종 통합 검증 - 전체 Phase E2E")
     print("=" * 50)
 
     run_phase_scripts()
@@ -228,10 +230,10 @@ if __name__ == "__main__":
     if _failures:
         print(f"최종 결과: {len(_failures)}개 실패")
         for f in _failures:
-            print(f"  ✗ {f}")
+            print(f"  [FAIL] {f}")
         sys.exit(1)
     else:
         total = sum(1 for _ in open(__file__, encoding="utf-8").readlines()
                     if "check(" in _ and "def " not in _)
-        print("✓ 최종 통합 검증 완료 — 모든 항목 통과")
+        print("[OK] 최종 통합 검증 완료 - 모든 항목 통과")
         print("  전체 영속성 POC 구현 완성")

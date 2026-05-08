@@ -7,6 +7,7 @@ import glob
 import math
 import os
 import sys
+sys.stdout.reconfigure(encoding='utf-8')
 
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _PROJECT_ROOT not in sys.path:

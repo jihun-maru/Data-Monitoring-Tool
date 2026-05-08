@@ -4,6 +4,7 @@
 import os
 import shutil
 import sys
+sys.stdout.reconfigure(encoding='utf-8')
 import tempfile
 
 # 프로젝트 루트를 sys.path에 추가 (tests/ 외부 패키지 import용)

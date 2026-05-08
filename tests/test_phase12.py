@@ -7,6 +7,8 @@ import shutil
 import sys
 import tempfile
 
+sys.stdout.reconfigure(encoding='utf-8')
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 _pass = 0
@@ -180,7 +182,7 @@ def test_ast_view():
 # ──────────────────────────────────────────────────────────────
 def main():
     print("=" * 54)
-    print("Phase 12 검증 — monitor/ 패키지")
+    print("Phase 12 검증 - monitor/ 패키지")
     print("=" * 54)
 
     test_structure()
@@ -192,9 +194,9 @@ def main():
     print("\n" + "-" * 54)
     print(f"결과: {_pass}개 통과 / {_fail}개 실패")
     if _fail == 0:
-        print("✓ Phase 12 검증 완료 — 모든 항목 통과")
+        print("[OK] Phase 12 검증 완료 - 모든 항목 통과")
     else:
-        print("✗ 일부 항목 실패 — 위 [FAIL] 항목을 확인하세요")
+        print("[FAIL] 일부 항목 실패 - 위 [FAIL] 항목을 확인하세요")
         sys.exit(1)
 
 
