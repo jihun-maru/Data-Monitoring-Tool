@@ -37,6 +37,12 @@
 
 ### Phase 12. `monitor/` 패키지 구현
 
+> **사전 제공 검증 스크립트:** `tests/test_phase12.py` 는 Phase 12 agent 실행 전 이미 존재한다.
+> Phase 12 agent는 구현 완료 후 이 스크립트를 실행해 검증한다.
+> ```bash
+> python tests/test_phase12.py
+> ```
+
 #### 목적
 
 기존 Repository를 읽기 전용으로 사용하여 시스템 전체 현황을 대시보드 형태로 출력한다.
@@ -142,6 +148,11 @@ python monitor_app.py
 
 ### Phase 13. `tests/test_monitor.py` 작성
 
+> **Phase 13 자체가 테스트 파일 생성이다.** 완성된 `tests/test_monitor.py` 를 실행해 전체 통과 여부로 검증한다.
+> ```bash
+> python tests/test_monitor.py
+> ```
+
 #### 파일: `tests/test_monitor.py`
 
 ##### 테스트 시나리오
@@ -167,6 +178,68 @@ python monitor_app.py
 
 ```bash
 python tests/test_monitor.py
+```
+
+---
+
+---
+
+### Phase 14. 최종 통합 검증
+
+> **사전 제공 검증 스크립트:** `tests/test_monitor_final.py` 는 Phase 14 agent 실행 전 이미 존재한다.
+> Phase 14 agent는 사전 조건 확인 후 이 스크립트를 실행해 전체 POC 완성 여부를 판정한다.
+
+#### 목적
+
+Phase 1~13이 모두 완료된 후 단일 명령으로 전체 시스템의 정합성을 검증한다.
+
+#### 검증 스크립트: `tests/test_monitor_final.py`
+
+```bash
+python tests/test_monitor_final.py
+```
+
+#### 4단계 검증 흐름
+
+| 단계 | 스크립트/내용 | 검증 대상 |
+|------|--------------|----------|
+| 단계 1 | `test_final.py` subprocess | Phase 1~11 전체 (MVC + 영속성 POC) |
+| 단계 2 | `test_phase12.py` subprocess | Phase 12: monitor/ 패키지 구조·역할 경계 |
+| 단계 3 | `test_monitor.py` subprocess | Phase 13: 집계 로직·AST 검증 (M-1~M-9) |
+| 단계 4 | 인라인 E2E 시나리오 | 데이터 생성 → MonitorController 조회 → render_dashboard 렌더링 |
+| 단계 5 | 파일 구조 확인 | 전체 필수 파일 14개 존재 확인 |
+
+#### E2E 시나리오 검증 항목
+
+| 항목 | 검증 내용 |
+|------|----------|
+| 세션 1: 데이터 생성 | 시료 2개, 주문 5개(상태별), 생산 작업 1개 |
+| 세션 2: 재고 현황 | S001 여유 / S002 고갈 레이블 정확성 |
+| 세션 2: 주문 현황 | RESERVED·CONFIRMED·PRODUCING·RELEASE 각 1건, REJECTED 제외 |
+| 세션 2: 생산 현황 | current_job order_id 일치 |
+| 세션 2: 렌더링 | render_dashboard 오류 없음, 출력에 핵심 데이터 포함 |
+
+#### 실행 명령
+
+```bash
+python tests/test_monitor_final.py
+```
+
+또는 단계별 분리 실행:
+
+```bash
+python tests/test_final.py
+python tests/test_phase12.py
+python tests/test_monitor.py
+python tests/test_monitor_final.py
+```
+
+#### 기대 최종 출력
+
+```
+결과: N개 통과 / 0개 실패
+✓ 최종 통합 검증 완료 — 모든 항목 통과
+  데이터 모니터링 도구 POC 구현 완성
 ```
 
 ---
@@ -199,13 +272,27 @@ Repository는 두 프로세스에서 독립적으로 읽기 전용 접근이 가
 - [ ] `monitor/monitor_controller.py` — `get_stock_summary()`, `get_order_summary()`, `get_production_summary()`
 - [ ] `monitor/monitor_view.py` — `render_dashboard()`, `get_user_input()`
 - [ ] `monitor_app.py` — Repository 초기화 + 갱신 루프
+- [ ] `python tests/test_phase12.py` 전체 통과 ← **자동 검증**
 - [ ] `python monitor_app.py` 수동 확인 통과
 
 ### Phase 13 — `tests/test_monitor.py`
 
 - [ ] `tests/test_monitor.py` — 시나리오 M-1 ~ M-9 작성 및 통과
-- [ ] `python tests/test_monitor.py` 전체 통과
-- [ ] 기존 `python tests/test_final.py` 회귀 없음
+- [ ] `python tests/test_monitor.py` 전체 통과 ← **자동 검증**
+
+### Phase 14 — 최종 통합 검증
+
+- [ ] `python tests/test_monitor_final.py` 전체 통과
+  - [ ] 단계 1: `test_final.py` (Phase 1~11) 통과
+  - [ ] 단계 2: `test_phase12.py` 통과
+  - [ ] 단계 3: `test_monitor.py` 통과
+  - [ ] 단계 4: E2E 시나리오 (데이터 생성 → 조회 → 렌더링) 통과
+  - [ ] 단계 5: 전체 파일 구조 확인 통과
+
+### 사전 제공 테스트 파일
+
+- [x] `tests/test_phase12.py` — Phase 12 agent 검증용 (이미 작성)
+- [x] `tests/test_monitor_final.py` — Phase 14 최종 검증용 (이미 작성)
 
 ### 최종 확인
 
@@ -213,5 +300,4 @@ Repository는 두 프로세스에서 독립적으로 읽기 전용 접근이 가
 - [ ] `monitor_app.py` 실행 시 대시보드 정상 출력
 - [ ] 자동 갱신(5초) 및 수동 갱신(`r`) 동작
 - [ ] `[q]` 및 Ctrl+C 종료 동작
-- [ ] `python tests/test_monitor.py` 전체 통과
-- [ ] `python tests/test_final.py` 기존 회귀 없음
+- [ ] `python tests/test_monitor_final.py` 전체 통과

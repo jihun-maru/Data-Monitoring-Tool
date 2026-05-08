@@ -262,18 +262,28 @@ RELEASE    → 출고 완료
 
 ```
 tests/
-├── test_phase1.py       # Phase 1: 패키지 뼈대 구조 검증
-├── test_phase2.py       # Phase 2: Model 레이어 단위 검증
-├── test_phase3.py       # Phase 3: Controller 레이어 단위 검증
-├── test_phase4.py       # Phase 4: View 레이어 구조 검증 (AST 기반)
-├── test_phase7.py       # Phase 7: BaseRepository 구조·동작 검증
-├── test_phase8.py       # Phase 8: 구체 Repository 3종 CRUD·직렬화 검증
-├── test_phase9.py       # Phase 9: Controller Repository 연동, 파일 반영, 회귀 검증
-├── test_integration.py  # Phase 5/6: 전체 E2E 시나리오 검증
-├── test_persistence.py  # Phase 10: 영속성 CRUD 및 재시작 시나리오 검증
-├── test_final.py        # Phase 11: 전체 Phase 순차 실행 + 영속성 E2E 최종 검증
-└── test_monitor.py      # Phase 13: 모니터링 도구 집계·출력·갱신 검증 (3차 POC 신규)
+├── test_phase1.py        # Phase 1: 패키지 뼈대 구조 검증
+├── test_phase2.py        # Phase 2: Model 레이어 단위 검증
+├── test_phase3.py        # Phase 3: Controller 레이어 단위 검증
+├── test_phase4.py        # Phase 4: View 레이어 구조 검증 (AST 기반)
+├── test_phase7.py        # Phase 7: BaseRepository 구조·동작 검증
+├── test_phase8.py        # Phase 8: 구체 Repository 3종 CRUD·직렬화 검증
+├── test_phase9.py        # Phase 9: Controller Repository 연동, 파일 반영, 회귀 검증
+├── test_integration.py   # Phase 5/6: 전체 E2E 시나리오 검증
+├── test_persistence.py   # Phase 10: 영속성 CRUD 및 재시작 시나리오 검증
+├── test_final.py         # Phase 11: 전체 Phase 순차 실행 + 영속성 E2E 최종 검증
+├── test_phase12.py       # Phase 12: monitor/ 패키지 구조·import·역할 경계 검증 (사전 제공)
+├── test_monitor.py       # Phase 13: 모니터링 도구 집계·AST 검증 M-1~M-9 (Phase 13 생성)
+└── test_monitor_final.py # Phase 14: 전체 Phase E2E 최종 통합 검증 (사전 제공)
 ```
+
+### 테스트 파일 제공 방식
+
+| 구분 | 파일 | 설명 |
+|------|------|------|
+| **사전 제공** (agent 실행 전 존재) | `test_phase12.py` | Phase 12 agent가 구현 후 실행해 검증 |
+| **사전 제공** (agent 실행 전 존재) | `test_monitor_final.py` | Phase 14 agent가 실행해 전체 완성 판정 |
+| **agent 생성** (agent가 직접 작성) | `test_monitor.py` | Phase 13 agent의 결과물이자 검증 수단 |
 
 ### Phase별 검증 명령
 
@@ -288,9 +298,11 @@ tests/
 | 8 | `python tests/test_phase8.py` | Repository 3종 CRUD, Enum 직렬화, 재시작 시뮬레이션 |
 | 9 | `python tests/test_phase9.py` | Controller 인스턴스화, 파일 반영, 회귀 시나리오 3종 |
 | 10 | `python tests/test_persistence.py` | 영속성 CRUD 시나리오 P-1~P-6 |
-| 11 | `python tests/test_final.py` | 전체 스크립트 순차 실행 + 재시작 E2E |
-| 12 | `python monitor_app.py` (수동 확인) | 대시보드 화면 출력·갱신 동작 확인 |
-| 13 | `python tests/test_monitor.py` | 집계 로직, 출력 포맷, 역할 경계(AST) |
+| 11 | `python tests/test_final.py` | Phase 1~10 전체 + 재시작 E2E |
+| 12 | `python tests/test_phase12.py` | monitor/ 패키지 구조·import·빈 데이터·역할 경계(AST) |
+| 12 | `python monitor_app.py` (수동) | 대시보드 화면 출력·갱신 동작 확인 |
+| 13 | `python tests/test_monitor.py` | 집계 로직 M-1~M-9, 역할 경계(AST) |
+| 14 | `python tests/test_monitor_final.py` | 전체 Phase E2E 최종 통합 검증 |
 
 ### AST 정적 검사 항목
 

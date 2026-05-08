@@ -297,15 +297,14 @@ if __name__ == "__main__":
 
 ## 검증 방법
 
-### 1단계: import 확인
+### 1단계: 자동 검증 스크립트 실행 (필수)
 
 ```bash
-python -c "
-from monitor.monitor_controller import MonitorController
-from monitor.monitor_view import MonitorView
-print('imports OK')
-"
+python tests/test_phase12.py
 ```
+
+구조·import·빈 데이터·AST 역할 경계를 자동으로 검증한다.
+모든 항목 `[PASS]` 출력 후 "✓ Phase 12 검증 완료" 메시지가 나와야 통과.
 
 ### 2단계: 수동 실행 확인
 
