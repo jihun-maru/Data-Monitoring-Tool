@@ -5,14 +5,19 @@
 가상의 반도체 회사 **S-Semi**의 시료(Sample) 생산 주문 관리 시스템.
 콘솔 기반 Python 애플리케이션으로, 담당자가 직접 명령을 입력해 시료 등록·주문 처리·생산라인 운영을 수행한다.
 
+**데이터 모니터링 도구(Data Monitoring Tool)** 는 현재 저장된 JSON 데이터를 읽어
+관리자가 콘솔에서 시스템 전체 현황을 실시간으로 조회할 수 있는 독립 실행형 뷰어다.
+메인 관리 시스템(`main.py`)과 별도 프로세스로 동작하며 데이터를 수정하지 않는다.
+
 **POC 이력:**
 - **1차 POC (완료):** MVC 패키지 구조와 역할 분리 완성 — 인메모리 스켈레톤
-- **2차 POC (현재):** 데이터 영속성 처리 — JSON 파일 기반 Repository 패턴으로 CRUD 및 재시작 후 데이터 유지 구현
+- **2차 POC (완료):** 데이터 영속성 처리 — JSON 파일 기반 Repository 패턴으로 CRUD 및 재시작 후 데이터 유지 구현
+- **3차 POC (현재):** 데이터 모니터링 도구 — JSON 파일에서 데이터를 읽어 콘솔 대시보드로 실시간 제공
 
 ## 기술 스택
 
 - **언어:** Python 3.x
-- **아키텍처:** MVC + Repository (Model / View / Controller / Persistence)
+- **아키텍처:** MVC + Repository (Model / View / Controller / Persistence) + Monitor
 - **인터페이스:** 콘솔(CLI) 기반 — GUI 없음
 - **외부 의존성:** 없음 (표준 라이브러리만 사용)
 - **영속성 방식:** JSON 파일 (`json`, `pathlib` 모듈) — `data/` 디렉토리에 저장
@@ -20,7 +25,7 @@
 ## 패키지 구조 및 역할 분리 원칙
 
 ```
-Data-Persistence-treatment/
+Data-Monitoring-Tool/
 ├── model/               # 데이터 구조 및 비즈니스 로직
 │   ├── __init__.py
 │   ├── sample.py
@@ -48,6 +53,10 @@ Data-Persistence-treatment/
 │   ├── sample_repository.py    # Sample CRUD + JSON 직렬화
 │   ├── order_repository.py     # Order CRUD + JSON 직렬화
 │   └── production_repository.py # ProductionLine 상태 저장/복원
+├── monitor/             # 데이터 모니터링 도구 — 읽기 전용 대시보드 (3차 POC 신규)
+│   ├── __init__.py
+│   ├── monitor_controller.py   # Repository 읽기 + 데이터 집계
+│   └── monitor_view.py         # 대시보드 화면 출력 + 입력 처리
 ├── data/                # 런타임 데이터 파일 (git 제외)
 │   ├── samples.json
 │   ├── orders.json
@@ -57,9 +66,15 @@ Data-Persistence-treatment/
 │   ├── test_phase2.py
 │   ├── test_phase3.py
 │   ├── test_phase4.py
+│   ├── test_phase7.py
+│   ├── test_phase8.py
+│   ├── test_phase9.py
 │   ├── test_integration.py
-│   └── test_persistence.py     # 영속성 CRUD 및 재시작 시나리오 검증
-├── main.py
+│   ├── test_persistence.py
+│   ├── test_final.py
+│   └── test_monitor.py         # Phase 13: 모니터링 도구 검증 (3차 POC 신규)
+├── main.py              # 메인 관리 시스템 진입점
+├── monitor_app.py       # 데이터 모니터링 도구 진입점 (3차 POC 신규)
 ├── CLAUDE.md
 └── PLAN.md
 ```
@@ -72,6 +87,8 @@ Data-Persistence-treatment/
 | **Controller** | Model 조작, Repository 호출, View 호출 순서 결정, 입력값 검증 | 직접 `print()`, 직접 파일 I/O |
 | **View** | `print()` 출력, `input()` 입력 수집, 화면 포맷 | 비즈니스 로직, Model 상태 직접 변경, 파일 I/O |
 | **Persistence** | JSON 파일 읽기/쓰기, Model 객체 직렬화/역직렬화 | `print()`, `input()`, 비즈니스 로직 |
+| **Monitor/Controller** | Repository 읽기, 화면용 데이터 집계 | `print()`, `input()`, 데이터 변경 |
+| **Monitor/View** | `print()` 출력, `input()` 입력, 화면 클리어(`os.system`) | Repository 직접 접근, 비즈니스 로직 |
 
 ### Repository 패턴 원칙
 
@@ -79,6 +96,7 @@ Data-Persistence-treatment/
 - Repository는 Model 객체를 받아 JSON으로 직렬화하고, JSON을 읽어 Model 객체로 복원한다.
 - `save()` 계열 메서드는 매 변경 시 파일에 즉시 반영한다.
 - 파일이 없는 경우 빈 상태로 초기화한다 (최초 실행 대응).
+- **모니터링 도구는 Repository를 읽기 전용으로만 사용한다.**
 
 ## 도메인 개념
 
@@ -129,12 +147,59 @@ RELEASE    → 출고 완료
 
 ## 기능 목록
 
+### 메인 관리 시스템 (`main.py`)
+
 1. **메인 메뉴** — 기능 선택 화면 + 전체 시료 요약 정보
 2. **시료관리** — 시료 등록 / 목록 조회(재고 포함) / 이름 검색
 3. **주문 접수·승인·거절** — RESERVED 목록 확인, 개별 승인/거절
 4. **모니터링** — 상태별 주문 수(REJECTED 제외), 시료별 재고 상태
 5. **출고처리** — CONFIRMED 주문 선택 후 RELEASE 전환
 6. **생산라인** — 현재 생산 현황 + 대기 큐(FIFO) 조회
+
+### 데이터 모니터링 도구 (`monitor_app.py`) — 3차 POC 신규
+
+7. **대시보드 화면** — 시스템 전체 현황을 단일 화면에 표시
+   - 헤더: 툴 이름, 마지막 갱신 시각
+   - 시료 재고 현황: ID / 이름 / 재고 수량 / 상태(여유·부족·고갈)
+   - 주문 현황: 상태별 건수 (RESERVED / PRODUCING / CONFIRMED / RELEASE)
+   - 생산라인 현황: 현재 작업 정보 + 대기열 목록
+8. **실시간 갱신** — 자동 주기 갱신(기본 5초) + 수동 갱신(키 입력)
+9. **종료** — `q` 입력 또는 Ctrl+C로 종료
+
+## 데이터 모니터링 도구 — 화면 구성
+
+```
+==============================================
+  S-Semi 데이터 모니터링 도구
+  갱신: 2026-05-08 14:30:25  | 자동갱신: 5초
+==============================================
+
+[ 시료 재고 현황 ]
+--------------------------------------------------
+ ID     이름           재고    상태
+--------------------------------------------------
+ S001   GaN 웨이퍼     100     여유
+ S002   SiC 웨이퍼     0       고갈
+--------------------------------------------------
+
+[ 주문 현황 ]
+--------------------------------------------------
+ RESERVED    :  2건
+ PRODUCING   :  1건
+ CONFIRMED   :  3건
+ RELEASE     :  5건
+--------------------------------------------------
+
+[ 생산라인 현황 ]
+--------------------------------------------------
+ 현재 작업: O003 | S002 | 목표 12개 | 생산 4개 완료
+ 대기열 (2건):
+   [1] O004 | S001 | 12개
+   [2] O005 | S002 | 18개
+--------------------------------------------------
+
+[r] 수동갱신  [q] 종료  [a] 자동갱신 토글
+```
 
 ## JSON 직렬화 규칙
 
@@ -199,14 +264,15 @@ RELEASE    → 출고 완료
 tests/
 ├── test_phase1.py       # Phase 1: 패키지 뼈대 구조 검증
 ├── test_phase2.py       # Phase 2: Model 레이어 단위 검증
-├── test_phase3.py       # Phase 3: Controller 레이어 단위 검증 (리팩터링 후 재사용)
+├── test_phase3.py       # Phase 3: Controller 레이어 단위 검증
 ├── test_phase4.py       # Phase 4: View 레이어 구조 검증 (AST 기반)
 ├── test_phase7.py       # Phase 7: BaseRepository 구조·동작 검증
 ├── test_phase8.py       # Phase 8: 구체 Repository 3종 CRUD·직렬화 검증
 ├── test_phase9.py       # Phase 9: Controller Repository 연동, 파일 반영, 회귀 검증
-├── test_integration.py  # Phase 5/6: 전체 E2E 시나리오 검증 (Repository 연동 후 재실행)
+├── test_integration.py  # Phase 5/6: 전체 E2E 시나리오 검증
 ├── test_persistence.py  # Phase 10: 영속성 CRUD 및 재시작 시나리오 검증
-└── test_final.py        # Phase 11: 전체 Phase 순차 실행 + 영속성 E2E 최종 검증
+├── test_final.py        # Phase 11: 전체 Phase 순차 실행 + 영속성 E2E 최종 검증
+└── test_monitor.py      # Phase 13: 모니터링 도구 집계·출력·갱신 검증 (3차 POC 신규)
 ```
 
 ### Phase별 검증 명령
@@ -217,24 +283,14 @@ tests/
 | 2 | `python tests/test_phase2.py` | Model 속성·메서드, 계산식, 역할경계(AST) |
 | 3 | `python tests/test_phase3.py` | Controller 비즈니스 로직, ValueError, 역할경계(AST) |
 | 4 | `python tests/test_phase4.py` | View 메서드 시그니처, 금지 import(AST) |
-| 5+6 | `python tests/test_integration.py` | E2E 6개 시나리오 (Repository 연동 후 재실행) |
+| 5+6 | `python tests/test_integration.py` | E2E 6개 시나리오 |
 | 7 | `python tests/test_phase7.py` | BaseRepository 추상 클래스, 디렉토리 자동생성, 라운드트립 |
 | 8 | `python tests/test_phase8.py` | Repository 3종 CRUD, Enum 직렬화, 재시작 시뮬레이션 |
 | 9 | `python tests/test_phase9.py` | Controller 인스턴스화, 파일 반영, 회귀 시나리오 3종 |
 | 10 | `python tests/test_persistence.py` | 영속성 CRUD 시나리오 P-1~P-6 |
 | 11 | `python tests/test_final.py` | 전체 스크립트 순차 실행 + 재시작 E2E |
-
-### 전체 순차 실행
-
-```bash
-python tests/test_phase1.py && python tests/test_phase2.py && python tests/test_phase3.py && python tests/test_phase4.py && python tests/test_phase7.py && python tests/test_phase8.py && python tests/test_phase9.py && python tests/test_integration.py && python tests/test_persistence.py && python tests/test_final.py
-```
-
-### 빠른 최종 검증 (단일 명령)
-
-```bash
-python tests/test_final.py
-```
+| 12 | `python monitor_app.py` (수동 확인) | 대시보드 화면 출력·갱신 동작 확인 |
+| 13 | `python tests/test_monitor.py` | 집계 로직, 출력 포맷, 역할 경계(AST) |
 
 ### AST 정적 검사 항목
 
@@ -244,13 +300,17 @@ python tests/test_final.py
 | `controller/*.py` | `print()`, `input()` 호출, 직접 파일 I/O |
 | `view/*.py` | `controller` 모듈 import, `math` 모듈 import, `open()` 등 외부 IO |
 | `persistence/*.py` | `print()`, `input()`, 비즈니스 로직 (상태 전이 등) |
+| `monitor/monitor_controller.py` | `print()`, `input()`, 데이터 변경 호출 |
+| `monitor/monitor_view.py` | Repository 직접 import, 비즈니스 로직 |
 
-## 이번 POC 범위
+## 이번 POC 범위 (3차 — 데이터 모니터링 도구)
 
-- **목표:** JSON 파일 기반 Repository 패턴으로 데이터 저장·불러오기 구현, 전체 CRUD 완성
+- **목표:** JSON 파일에 저장된 데이터를 읽어 콘솔 대시보드로 실시간 표시
 - **범위:**
-  - `persistence/` 패키지 신규 구현 (BaseRepository + 3개 구체 Repository)
-  - Controller가 Repository를 통해 Model을 영속화하도록 수정
-  - 프로세스 재시작 후 데이터가 유지되는 시나리오 검증
-  - `tests/test_persistence.py` 작성
-- **제외:** 인증, 동시성 처리, 마이그레이션, 트랜잭션 롤백
+  - `monitor/` 패키지 신규 구현 (`MonitorController` + `MonitorView`)
+  - 기존 `SampleRepository` / `OrderRepository` / `ProductionRepository` 재사용 (읽기 전용)
+  - 시료 재고 현황·주문 현황·생산라인 현황을 단일 화면으로 구성
+  - 자동 갱신(기본 5초) 및 수동 갱신 지원
+  - `monitor_app.py` 진입점 구현
+  - `tests/test_monitor.py` 작성
+- **제외:** 데이터 수정, 인증, GUI, 동시성 처리
